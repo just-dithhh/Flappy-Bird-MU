@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Flappy Bird Manchester United</title>
+  <style>
+    body {
+      background: #ff0000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    canvas {
+      border: 2px solid #000;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Load images dari file lokal
+    const bgImg = new Image();
+    bgImg.src = "assets/bg.jpg";
+
+    const birdImg = new Image();
+    birdImg.src = "assets/bird.jpg";
+
+    const pipeNorth = new Image();
+    pipeNorth.src = "assets/pipe-top.jpg";
+
+    const pipeSouth = new Image();
+    pipeSouth.src = "assets/pipe-bottom.jpg";
+
+    // Bird
+    let birdX = 50;
+    let birdY = 150;
+    let gravity = 0.18;
+    let lift = -5.5;
+    let velocity = 0;
+    const birdSize = 30;
+
+    // Pipes
+    let pipes = [];
+    let pipeWidth = 60;
+    let pipeGap = 250;
+    let frame = 0;
+
+    // Score
+    let score = 0;
+    let highScore = localStorage.getItem("flappyHighScore") || 0;
+    let gameOver = false;
+
+    // Controls
+    document.addEventListener("keydown", () => {
+      if (!gameOver) {
+        velocity = lift;
+      } else {
+        resetGame();
+      }
+    });
+
+    function resetGame() {
+      birdY = 150;
+      velocity = 0;
+      pipes = [];
+      score = 0;
+      frame = 0;
+      gameOver = false;
+      loop();
+    }
+
+    function drawBird() {
+      ctx.drawImage(birdImg, birdX, birdY, birdSize, birdSize);
+    }
+
+    function drawPipes() {
+      pipes.forEach(pipe => {
+        ctx.drawImage(pipeNorth, pipe.x, 0, pipeWidth, pipe.top);
+        ctx.drawImage(pipeSouth, pipe.x, canvas.height - pipe.bottom, pipeWidth, pipe.bottom);
+      });
+    }
+
+    function updatePipes() {
+      if (frame % 90 === 0) {
+        let top = Math.random() * (canvas.height - pipeGap - 150) + 50;
+        let bottom = canvas.height - top - pipeGap;
+        pipes.push({ x: canvas.width, top: top, bottom: bottom });
+      }
+
+      pipes.forEach(pipe => {
+        pipe.x -= 2;
+
+        // Collision detection
+        if (
+          birdX + birdSize > pipe.x &&
+          birdX < pipe.x + pipeWidth &&
+          (birdY < pipe.top || birdY + birdSize > canvas.height - pipe.bottom)
+        ) {
+          endGame();
+        }
+
+        // Score
+        if (pipe.x + pipeWidth === birdX) {
+          score++;
+        }
+      });
+
+      pipes = pipes.filter(pipe => pipe.x + pipeWidth > 0);
+    }
+
+    function drawScore() {
+      ctx.fillStyle = "white";
+      ctx.font = "24px Arial";
+      ctx.textAlign = "left";
+      ctx.fillText("Score: " + score, 10, 30);
+      ctx.fillText("High Score: " + highScore, 10, 60);
+    }
+
+    function drawGameOver() {
+      ctx.fillStyle = "white"; 
+      ctx.strokeStyle = "black"; 
+      ctx.lineWidth = 3;
+      ctx.textAlign = "center"; 
+
+      // GAME OVER
+      ctx.font = "40px Arial";
+      ctx.strokeText("GAME OVER", canvas.width / 2, canvas.height / 2 - 100);
+      ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 100);
+
+      // Pesan custom
+      ctx.font = "18px Arial";
+      ctx.strokeText("Anda gagal membuat", canvas.width / 2, canvas.height / 2 - 60);
+      ctx.fillText("Anda gagal membuat", canvas.width / 2, canvas.height / 2 - 60);
+
+      ctx.strokeText("Manchester United tsunami trophy", canvas.width / 2, canvas.height / 2 - 30);
+      ctx.fillText("Manchester United tsunami trophy", canvas.width / 2, canvas.height / 2 - 30);
+
+      // Skor & High Score
+      ctx.font = "20px Arial";
+      ctx.strokeText("Score: " + score, canvas.width / 2, canvas.height / 2 + 10);
+      ctx.fillText("Score: " + score, canvas.width / 2, canvas.height / 2 + 10);
+
+      ctx.strokeText("High Score: " + highScore, canvas.width / 2, canvas.height / 2 + 40);
+      ctx.fillText("High Score: " + highScore, canvas.width / 2, canvas.height / 2 + 40);
+
+      // Restart info
+      ctx.font = "16px Arial";
+      ctx.strokeText("Press any key to restart", canvas.width / 2, canvas.height / 2 + 80);
+      ctx.fillText("Press any key to restart", canvas.width / 2, canvas.height / 2 + 80);
+
+      ctx.textAlign = "left";
+    }
+
+    function endGame() {
+      gameOver = true;
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem("flappyHighScore", highScore);
+      }
+    }
+
+    function loop() {
+      ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+
+      drawBird();
+      drawPipes();
+      drawScore();
+
+      if (!gameOver) {
+        velocity += gravity;
+        birdY += velocity;
+        if (birdY + birdSize > canvas.height || birdY < 0) {
+          endGame();
+        }
+
+        updatePipes();
+        frame++;
+        requestAnimationFrame(loop);
+      } else {
+        drawGameOver();
+      }
+    }
+
+    bgImg.onload = () => loop();
+  </script>
+</body>
+</html>
